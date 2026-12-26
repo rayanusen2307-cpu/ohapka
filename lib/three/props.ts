@@ -13,7 +13,12 @@ export function makeVase() {
   for (let i = 0; i < N * N; i++) { const y = (i / N) | 0, v = 120 + 45 * (row[y] * 0.5 + row[(y + 1) % N] * 0.5 - 0.5) + (rnd() - 0.5) * 60 + (rnd() > 0.994 ? -70 : 0); im.data.set([v, v, v, 255], i * 4); }
   x.putImageData(im, 0, 0);
   const t = new T.CanvasTexture(cv); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(3, 2); t.anisotropy = 4;
-  const m = new T.MeshStandardMaterial({ color: "#8d9d90", roughness: 0.92, bumpMap: t, bumpScale: 0.6, side: T.DoubleSide });
+  // glaze: cloudy tone, iron speckles, a drier band at the foot
+  const N2 = 512, c2 = document.createElement("canvas"); c2.width = c2.height = N2; const g2 = c2.getContext("2d")!; g2.fillStyle = "#f2f2ee"; g2.fillRect(0, 0, N2, N2);
+  for (let i = 0; i < 260; i++) { const r = 12 + rnd() * 60, a = rnd() * N2, b = rnd() * N2, q = g2.createRadialGradient(a, b, 0, a, b, r), d = rnd() > 0.5; q.addColorStop(0, d ? "rgba(255,255,250,.10)" : "rgba(96,104,92,.08)"); q.addColorStop(1, "rgba(150,150,140,0)"); g2.fillStyle = q; g2.fillRect(a - r, b - r, r * 2, r * 2); }
+  for (let i = 0; i < 900; i++) { const r = 0.35 + rnd() ** 4 * 1.9; g2.fillStyle = `rgba(58,46,34,${0.25 + rnd() * 0.5})`; g2.beginPath(); g2.ellipse(rnd() * N2, rnd() * N2, r, r * (0.6 + rnd() * 0.5), rnd() * 3, 0, 7); g2.fill(); }
+  const map = new T.CanvasTexture(c2); map.colorSpace = T.SRGBColorSpace; map.wrapS = map.wrapT = T.RepeatWrapping; map.repeat.set(2, 1); map.anisotropy = 8;
+  const m = new T.MeshStandardMaterial({ map, color: "#7f8d83", roughness: 0.82, bumpMap: t, bumpScale: 0.9, side: T.DoubleSide });
   const mesh = new T.Mesh(g, m); mesh.castShadow = mesh.receiveShadow = true;
   return mesh;
 }
@@ -36,6 +41,7 @@ export class Card {
     x.fillStyle = "#fbf6ea"; x.fillRect(0, 0, W, H);
     let s = 3; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
     for (let i = 0; i < 2600; i++) { x.fillStyle = `rgba(120,95,60,${rnd() * 0.07})`; x.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 7, 1); }
+    x.strokeStyle = "rgba(150,122,84,.45)"; x.lineWidth = 3; x.strokeRect(34, 34, W - 68, H - 68); x.lineWidth = 1; x.strokeRect(44, 44, W - 88, H - 88); // pressed frame
     x.fillStyle = "#1c2f78"; x.textAlign = "center"; x.textBaseline = "middle";
     // the largest size at which the wish fits
     for (let size = 128; size >= 44; size -= 6) {

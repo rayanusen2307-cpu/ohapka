@@ -26,7 +26,8 @@
     "playwright-core": "^1.66.1",
     "sharp": "^0.35.6",
     "three-mesh-bvh": "^0.10.1",
-    "typescript": "^5"
+    "typescript": "^5",
+    "watlas": "^1.0.1"
   },
   "type": "module"
 }

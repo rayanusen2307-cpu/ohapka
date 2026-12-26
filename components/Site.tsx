@@ -5,19 +5,25 @@ import type { LabelId, Stage, Stem } from "@/lib/three/stage";
 import Builder from "./Builder";
 import { Care, Footer } from "./Care";
 import OrderForm from "./OrderForm";
-import Story, { LABELS } from "./Story";
+import Closer from "./Closer";
+import Story, { Bar, LABELS } from "./Story";
 
 const START: Stem[] = BOUQUET.map(([kind, variant], i) => ({ id: `s${i}`, kind, variant, slot: i }));
 export const WISH = "Пусть дома пахнет весной";
 const useBrowserLayout = typeof window === "undefined" ? useEffect : useLayoutEffect;
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 
-/** Moves the page itself: colour wash, which text is on, labels. Runs before the 3D is ready as well. */
-export function paint(root: HTMLElement, p: number) {
-  const w = clamp((p - 0.25) / 0.13);
-  root.style.setProperty("--wash", w.toFixed(4));
-  root.dataset.scene = p < 0.27 ? "1" : p < 0.41 ? "1-2" : p < 0.65 ? "2" : p < 0.72 ? "2-3" : "3";
-  root.dataset.set = p > 0.955 ? "yes" : "no";
+/** Moves the page itself: colour wash, menu, which text is on. Runs before the 3D is ready as well.
+ *  Values go straight to the few elements that use them: a variable on the root would restyle the whole page every frame. */
+function painter(root: HTMLElement) {
+  const wash = [...root.querySelectorAll<HTMLElement>(".wash, .bar.ink")], steps = [1, 2, 3].map((i) => [...root.querySelectorAll<HTMLElement>(`.bar:not(.real) [data-i="${i}"]`)]), old = new Map<string, string>();
+  const put = (key: string, v: string, set: (v: string) => void) => { if (old.get(key) !== v) { old.set(key, v); set(v); } };
+  return (p: number) => {
+    put("wash", clamp((p - 0.25) / 0.13).toFixed(4), (v) => wash.forEach((e) => e.style.setProperty("--wash", v)));
+    ([[0, 0.27], [0.27, 0.65], [0.65, 0.96]] as const).forEach(([a, b], i) => put(`s${i}`, clamp((p - a) / (b - a)).toFixed(2), (v) => steps[i].forEach((e) => e.style.setProperty("--s", v))));
+    put("scene", p < 0.27 ? "1" : p < 0.41 ? "1-2" : p < 0.65 ? "2" : p < 0.72 ? "2-3" : "3", (v) => { root.dataset.scene = v; });
+    put("set", p > 0.955 ? "yes" : "no", (v) => { root.dataset.set = v; });
+  };
 }
 
 export default function Site() {
@@ -30,27 +36,31 @@ export default function Site() {
 
   useBrowserLayout(() => {
     const el = root.current!, $ = (s: string) => el.querySelector<HTMLElement>(s)!, story = $("[data-story]"), view = $("[data-view]");
-    const labels = LABELS.map((l) => ({ id: l.id, box: $(`[data-label="${l.id}"]`), line: el.querySelector<SVGPathElement>(`[data-line="${l.id}"]`)!, x: 0, y: 0, side: l.side }));
+    const labels = LABELS.map((l) => ({ id: l.id, box: $(`[data-label="${l.id}"]`), line: el.querySelector<SVGPathElement>(`[data-line="${l.id}"]`)!, x: 0, y: 0, off: "", op: "", side: l.side }));
     const at = { x: 0, y: 0 };
+    const paint = painter(el);
     let small = false;
     const measure = () => {
       const v = view.getBoundingClientRect(); small = getComputedStyle(view).getPropertyValue("--one-label").trim() === "1";
       for (const l of labels) { const b = (l.box.firstElementChild as HTMLElement).getBoundingClientRect(); l.x = small ? b.left + b.width / 2 : l.side === "left" ? b.right + 10 : b.left - 10; l.y = b.top - v.top + (small ? -4 : 26); }
     };
     const raw = () => clamp((scrollY - story.offsetTop) / Math.max(1, story.offsetHeight - view.offsetHeight));
+    let last = -1;
     const draw = () => {
       const s = stage.current?.ready ? stage.current : null, p = s ? s.progress : raw();
-      paint(el, p); setSeated(p > 0.955);
-      const shift = view.getBoundingClientRect().top;
+      paint(p); setSeated(p > 0.955);
+      if (p === last && !s) return;
+      last = p;
+      const shift = p > 0.43 && p < 0.66 ? view.getBoundingClientRect().top : 0;
       labels.forEach((l, i) => {
         const from = 0.43 + i * 0.024, k = s && p < 0.66 ? clamp((p - from) / 0.03) : 0, on = small ? k > 0 && p < from + (i === labels.length - 1 ? 1 : 0.024) : k > 0.55;
-        l.box.dataset.on = on ? "yes" : "no";
-        l.line.style.strokeDashoffset = String(1 - (small && !on ? 0 : k)); l.line.style.opacity = small ? (on ? "1" : "0") : k > 0 ? "1" : "0";
+        const was = on ? "yes" : "no"; if (l.box.dataset.on !== was) l.box.dataset.on = was;
+        const off = String(1 - (small && !on ? 0 : k)), op = (small ? on : k > 0) ? "1" : "0"; if (l.off !== off) l.line.style.strokeDashoffset = l.off = off; if (l.op !== op) l.line.style.opacity = l.op = op;
         if (k > 0 && s?.anchor(l.id, at)) { const y = at.y - shift, mx = small ? l.x : (l.x + at.x) / 2, my = small ? (l.y + y) / 2 : l.y; l.line.setAttribute("d", `M${at.x.toFixed(1)} ${y.toFixed(1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${l.x.toFixed(1)} ${l.y.toFixed(1)}`); }
       });
     };
     measure(); draw();
-    const onScroll = () => { if (!stage.current?.ready) draw(); }, onSize = () => { measure(); draw(); };
+    const onScroll = () => { if (!stage.current?.ready) draw(); }, onSize = () => { measure(); last = -1; draw(); };
     addEventListener("scroll", onScroll, { passive: true }); addEventListener("resize", onSize); document.fonts.ready.then(onSize);
 
     let gone = false;
@@ -89,14 +99,16 @@ export default function Site() {
   /** A label reached with Tab is brought on screen. */
   const reveal = useCallback(() => { const el = root.current!, st = el.querySelector<HTMLElement>("[data-story]")!, v = el.querySelector<HTMLElement>("[data-view]")!; if (el.dataset.scene !== "2") scrollTo(0, st.offsetTop + (st.offsetHeight - v.offsetHeight) * 0.625); }, []);
 
+  const go = (p: number) => { const el = root.current!, st = el.querySelector<HTMLElement>("[data-story]")!, v = el.querySelector<HTMLElement>("[data-view]")!; scrollTo({ top: st.offsetTop + (st.offsetHeight - v.offsetHeight) * p, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
   return (
     <div ref={root} className="site" data-mode={mode} data-scene="1" data-set="no">
       <a className="skip" href="#builder">Сразу к сборке букета</a>
-      <div className="back" aria-hidden="true"><div className="word">Охапка</div><div className="wash" /></div>
+      <div className="back" aria-hidden="true"><Bar ghost className="white" /><div className="word">Охапка</div><div className="wash" /></div>
       <canvas ref={canvas} className="stage" aria-hidden="true" />
       <main>
-        <Story picked={picked} pick={pick} reveal={reveal} seated={seated || mode === "flat"} grab={(on) => stage.current?.grab(on)} spin={(d) => stage.current?.spin(d)} flat={mode === "flat"} />
+        <Story go={go} picked={picked} pick={pick} reveal={reveal} seated={seated || mode === "flat"} grab={(on) => stage.current?.grab(on)} spin={(d) => stage.current?.spin(d)} flat={mode === "flat"} />
         <Builder stems={stems} add={add} remove={remove} ribbon={ribbon} setRibbon={setRibbon} vase={vase} setVase={setVase} flat={mode === "flat"} />
+        <Closer />
         <Care />
         <OrderForm wish={wish} setWish={setWish} flat={mode === "flat"} />
       </main>

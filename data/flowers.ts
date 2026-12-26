@@ -4,7 +4,7 @@ export type Kind = { name: string; latin: string; note: string; price: number; h
 
 export const KINDS: Record<KindId, Kind> = {
   ranunculus: { name: "ранункулюс", latin: "Ranunculus asiaticus", note: "Десятки лепестков, тонких, как папиросная бумага.", price: 290, heads: ["ranunculus_peach", "ranunculus_coral", "ranunculus_white"], nod: 0.8, reach: 0.27, len: 2.6 },
-  rose: { name: "садовая роза", latin: "Rosa", note: "Раскрывается в вазе постепенно, от края к середине.", price: 420, heads: ["rose"], nod: 0.72, reach: 0.24, len: 2.6 },
+  rose: { name: "садовая роза", latin: "Rosa", note: "Раскрывается в вазе постепенно, от края к середине.", price: 420, heads: ["rose", "rose_peche"], nod: 0.72, reach: 0.24, len: 2.6 },
   anemone: { name: "анемон", latin: "Anemone coronaria", note: "На ночь закрывается, утром открывается снова.", price: 310, heads: ["anemone_white", "anemone_wine"], nod: 0.95, reach: 0.28, len: 2.6 },
   poppy: { name: "исландский мак", latin: "Papaver nudicaule", note: "Бутон сбрасывает мохнатый колпачок и расправляет мятые лепестки.", price: 350, heads: ["poppy_yellow", "poppy_peach"], nod: 0.85, reach: 0.28, len: 2.6 },
   hellebore: { name: "геллеборус", latin: "Helleborus", note: "То, что похоже на лепестки, на самом деле чашелистики.", price: 380, heads: ["hellebore_white", "hellebore_wine"], nod: 1.0, reach: 0.28, len: 2.6 },
@@ -15,11 +15,20 @@ export const KIND_IDS = Object.keys(KINDS) as KindId[];
 /** The bouquet of the story, in the order the stems start moving. [species, head variant] */
 export const BOUQUET: [KindId, number][] = [
   ["rose", 0], ["ranunculus", 0], ["anemone", 0], ["poppy", 0], ["hellebore", 1], ["ranunculus", 1], ["anemone", 1],
-  ["rose", 0], ["poppy", 1], ["hellebore", 0], ["ranunculus", 2], ["eucalyptus", 0], ["eucalyptus", 1],
+  ["rose", 1], ["poppy", 1], ["hellebore", 0], ["ranunculus", 2], ["eucalyptus", 0], ["eucalyptus", 1], ["eucalyptus", 0],
 ];
+/** Close-ups: what to look at in each flower. */
+export const CLOSEUPS: Record<KindId, string> = {
+  ranunculus: "Лепестки лежат рядами. У сердцевины каждый ряд прячет следующий, наружные уже отошли и просвечивают.",
+  rose: "Край лепестка розовый, ближе к чашечке цвет становится жёлтым.",
+  anemone: "Почти чёрная середина в кольце тычинок. У винного цветка вокруг неё светлый ободок.",
+  poppy: "Лепестки мятые и такие тонкие, что на них видна тень соседних.",
+  hellebore: "Крапинки сгущаются к основанию, а вокруг тычинок стоят зелёные нектарники.",
+  eucalyptus: "Круглые листья с сизым налётом. Они сидят почти вплотную к ветке.",
+};
 export const RIBBON = { name: "лента", latin: "100 % шёлк", note: "Держит весь букет одним узлом." };
-export const RIBBONS = [["медная", "#c9511a"], ["синяя", "#1a3fc0"], ["сливочная", "#e9dcc3"], ["бордовая", "#7a1f35"]] as const;
-export const VASES = [["серо-зелёная", "#7f8d83"], ["белая", "#e9e6df"], ["графитовая", "#4a4f55"], ["терракотовая", "#96583f"]] as const;
+export const RIBBONS = [["медная", "#d2571d"], ["синяя", "#1a3fc0"], ["сливочная", "#e9dcc3"], ["бордовая", "#7a1f35"]] as const;
+export const VASES = [["серо-зелёная", "#8f9f93"], ["белая", "#e9e6df"], ["графитовая", "#4a4f55"], ["терракотовая", "#96583f"]] as const;
 export const MIN_STEMS = 3, MAX_STEMS = 15;
 
 /** Vase wall, [radius, height above the floor]. The inner wall is WALL thinner. */

@@ -19,7 +19,7 @@ export default function OrderForm({ wish, setWish, flat }: { wish: string; setWi
   const field = (k: Field) => ({ id: `f-${k}`, name: k, "aria-invalid": !!err[k], "aria-describedby": err[k] ? `e-${k}` : undefined, onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => put(k, e.target.value) });
   const fault = (k: Field) => <span className="error" id={`e-${k}`}>{err[k]}</span>;
   return (
-    <section className="order" aria-labelledby="order-h">
+    <section className="order" id="order" aria-labelledby="order-h">
       <div className="slot-form"><div className="slot" data-slot="form">{flat && <img src={`${BASE}/img/scene-3.webp`} alt="" width={1200} height={1200} loading="lazy" />}</div></div>
       <form className="panel" noValidate onSubmit={(e) => {
         e.preventDefault(); const bad = check({ ...v, wish }); setErr(bad); const first = (["name", "phone", "date", "wish"] as Field[]).find((k) => bad[k]);

@@ -12,6 +12,8 @@ export function softenPetal(mat: T.MeshStandardMaterial, glow = 0.8, spec = 0.35
         reflectedLight.directDiffuse += back * ${glow.toFixed(2)} * directionalLights[0].color * RECIPROCAL_PI * pow(diffuseColor.rgb, vec3(.85));
       #endif
       reflectedLight.indirectDiffuse *= 1. + .55 * (1. - diffuseColor.rgb) * step(diffuseColor.b, diffuseColor.r) + .12;
+      float rim = pow(1. - abs(dot(normal, geometryViewDir)), 3.); // velvet bloom on grazing petals
+      reflectedLight.indirectDiffuse += rim * .22 * diffuseColor.rgb * reflectedLight.indirectDiffuse / max(vec3(.05), diffuseColor.rgb);
       reflectedLight.directSpecular *= ${spec.toFixed(2)};
       reflectedLight.indirectSpecular *= ${spec.toFixed(2)};`,
     );
@@ -40,7 +42,7 @@ export function windowLight(renderer: T.WebGLRenderer) {
 }
 
 export function sunLight() {
-  const sun = new T.DirectionalLight("#fff3e2", 3.6);
+  const sun = new T.DirectionalLight("#fff1dc", 4.2);
   sun.position.set(-4.2, 4.6, 3.6);
   return sun;
 }

@@ -4,7 +4,7 @@ import { clamp, smooth } from "@/lib/motion";
 
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 type Key = { p: T.Vector3; w: T.Vector3; k: number }; // point, direction across the ribbon, relative width
-const TURN = 12, SEG = 220, ACROSS = 4, WIDTH = 0.17;
+const TURN = 12, SEG = 220, ACROSS = 6, WIDTH = 0.17;
 
 /** Bow around a round bundle: tail, loop, one turn around, knot, loop, tail. Same number of keys for every shape. */
 function bow(cy: number, rb: number, size: number): Key[] {
@@ -39,6 +39,21 @@ function sample(keys: Key[]) {
   return out;
 }
 
+/** Satin weave: floating threads along the ribbon, a denser woven edge. */
+function silk() {
+  const W = 128, H = 128, make = (f: (x: number, y: number) => number, srgb: boolean) => {
+    const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d")!, im = x.createImageData(W, H);
+    for (let i = 0; i < W * H; i++) { const v = f(i % W, (i / W) | 0); im.data.set([v, v, v, 255], i * 4); }
+    x.putImageData(im, 0, 0); const t = new T.CanvasTexture(c); t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = T.SRGBColorSpace; return t;
+  };
+  const noise = (a: number) => { const s = Math.sin(a * 91.7) * 4375.5; return s - Math.floor(s); };
+  const edge = (x: number) => Math.max(0, 1 - Math.min(x, W - 1 - x) / 7);
+  return {
+    map: make((x, y) => 244 - 26 * noise(x) * 0.6 - 9 * noise(x * 3 + (y >> 3)) - (edge(x) > 0 ? 34 * (0.4 + 0.6 * +((y >> 1) % 2 === 0)) * edge(x) : 0), true),
+    bump: make((x, y) => 130 + 60 * (noise(x) - 0.5) + 26 * Math.sin((y + (x % 5) * 3) * 1.2) * 0.5 + 70 * edge(x) * +((y >> 1) % 2 === 0), false),
+  };
+}
+
 export class Ribbon {
   mesh: T.Mesh<T.BufferGeometry, T.MeshPhysicalMaterial>;
   private shapes: Key[][];
@@ -54,9 +69,11 @@ export class Ribbon {
     g.setAttribute("position", new T.BufferAttribute(new Float32Array(n * 3), 3).setUsage(T.DynamicDrawUsage));
     g.setAttribute("normal", new T.BufferAttribute(new Float32Array(n * 3), 3).setUsage(T.DynamicDrawUsage));
     for (let i = 0; i < SEG; i++) for (let j = 0; j < ACROSS; j++) { const q = i * (ACROSS + 1) + j, r = q + ACROSS + 1; idx.push(q, q + 1, r, q + 1, r + 1, r); }
-    g.setIndex(idx);
+    const uv = new Float32Array(n * 2); for (let i = 0; i <= SEG; i++) for (let j = 0; j <= ACROSS; j++) { const o = (i * (ACROSS + 1) + j) * 2; uv[o] = j / ACROSS; uv[o + 1] = (i / SEG) * 46; }
+    g.setAttribute("uv", new T.BufferAttribute(uv, 2)); g.setIndex(idx);
+    const { map, bump } = silk();
     // satin: a broad soft highlight stretched across the weave
-    const m = new T.MeshPhysicalMaterial({ color: "#c9511a", roughness: 0.4, metalness: 0.78, specularColor: new T.Color("#ffb88f"), side: T.DoubleSide });
+    const m = new T.MeshPhysicalMaterial({ map, bumpMap: bump, bumpScale: 0.35, color: "#d2571d", roughness: 0.4, metalness: 0.22, specularColor: new T.Color("#ff9d66"), side: T.DoubleSide });
     this.mesh = new T.Mesh(g, m); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false;
   }
   /** a: bow on the bouquet -> wave, b: wave -> bow on the vase, breeze: tiny idle movement */

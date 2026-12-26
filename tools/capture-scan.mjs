@@ -2,7 +2,7 @@ import http from 'http';import fs from 'fs';import {chromium} from 'playwright-c
 const [f,out,ext='5.1',rx='1.5708']=process.argv.slice(2);
 const html=`<body style="margin:0"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script><script type="module">
 import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(2048,2048,false);R.setClearColor(0,1);
+const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(4096,4096,false);R.setClearColor(0,1);
 const g=(await new GLTFLoader().loadAsync('/${f}')).scene;const b=new T.Box3().setFromObject(g),c=b.getCenter(new T.Vector3());g.position.sub(c);const h=new T.Group();h.add(g);h.rotation.x=${rx};const s=new T.Scene();s.add(h);const E=${ext};const cam=new T.OrthographicCamera(-E,E,E,-E,-20,20);
 const shot=()=>{R.render(s,cam);return R.domElement.toDataURL('image/png')};
 g.traverse(o=>{if(o.isMesh)o.material=new T.MeshBasicMaterial({map:o.material.map,side:2})});window.a=shot();

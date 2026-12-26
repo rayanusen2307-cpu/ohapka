@@ -27,7 +27,7 @@ export default function Builder({ stems, add, remove, ribbon, setRibbon, vase, s
         <ul className="counts">
           {KIND_IDS.map((k) => (
             <li key={k}>
-              <span className="name">{KINDS[k].name}</span><span className="each">{KINDS[k].price}&nbsp;₽</span>
+              <img src={`${BASE}/img/thumb-${k}.webp`} alt="" width={112} height={112} loading="lazy" /><span className="name">{KINDS[k].name}</span><span className="each">{KINDS[k].price}&nbsp;₽</span>
               <button type="button" aria-label={`Убрать: ${KINDS[k].name}`} disabled={!count(k) || n <= MIN_STEMS} onClick={() => remove(k)}>−</button>
               <output aria-label={`${KINDS[k].name}, количество`}>{count(k)}</output>
               <button type="button" aria-label={`Добавить: ${KINDS[k].name}`} disabled={n >= MAX_STEMS} onClick={() => add(k)}>+</button>

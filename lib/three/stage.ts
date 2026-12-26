@@ -16,7 +16,7 @@ type Rect = { x: number; y: number; w: number; h: number };
 
 const DIST = 14, PITCH = 0.15, SMOOTH = 0.055; // SMOOTH: time constant, 95 % of the way in 0.17 s
 /** What each slot shows: height of the world point in its centre, sideways offset, world units across the slot. */
-const VIEW = [{ y: -1.02, x: 0, u: 4.8 }, { y: -0.2, x: 0, u: 8.1 }, { y: -0.8, x: 0.15, u: 5.05 }, { y: -0.8, x: 0.15, u: 5.05 }, { y: -1.2, x: 0.3, u: 4.1 }];
+const VIEW = [{ y: -1.02, x: 0, u: 4.8 }, { y: 0, x: 0, u: 8.6 }, { y: -0.8, x: 0.15, u: 5.05 }, { y: -0.8, x: 0.15, u: 5.05 }, { y: -1.2, x: 0.3, u: 4.1 }];
 
 export class Stage {
   progress = 0;
@@ -43,13 +43,13 @@ export class Stage {
   private yaw = 0; private pitch = 0; private aimYaw = 0; private aimPitch = 0; private drag = 0; private dragging = false;
   private dim = new Map<string, number>(KIND_IDS.map((k) => [k, 0] as [string, number]).concat([["ribbon", 0]]));
   private anchors = new Map<LabelId, T.Vector3>();
-  private ribbonAim = new T.Color("#c9511a"); private vaseAim = new T.Color("#7f8d83");
+  private ribbonAim = new T.Color("#d2571d"); private vaseAim = new T.Color("#8f9f93");
 
   constructor(private canvas: HTMLCanvasElement, private slots: Slots, private calm: boolean, font: string) {
     const r = (this.r = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" }));
-    r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 0.96; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap;
-    this.scene.environment = windowLight(r); this.scene.environmentIntensity = 0.92;
-    const s = this.sun; s.castShadow = true; s.shadow.mapSize.set(1536, 1536); s.shadow.radius = 5; s.shadow.bias = -0.0008; s.shadow.normalBias = 0.015;
+    r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 0.98; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap;
+    this.scene.environment = windowLight(r); this.scene.environmentIntensity = 0.6;
+    const s = this.sun; s.castShadow = true; s.shadow.mapSize.set(2048, 2048); s.shadow.radius = 3.5; s.shadow.bias = -0.0008; s.shadow.normalBias = 0.015;
     Object.assign(s.shadow.camera, { left: -4.2, right: 4.2, top: 4.4, bottom: -4.4, near: 0.5, far: 22 }); s.position.multiplyScalar(1.6); s.target.position.set(0, -0.8, -0.4);
     this.floor = new T.Mesh(new T.PlaneGeometry(14, 10), new T.ShadowMaterial({ color: "#0a1440", opacity: 0.2 }));
     this.floor.material.onBeforeCompile = (s) => { // the cast shadow melts away before it reaches the text
@@ -70,7 +70,7 @@ export class Stage {
     g.scene.traverse((o) => {
       const m = o as T.Mesh; if (!m.isMesh) return;
       const mat = m.material as T.MeshStandardMaterial;
-      if (!done.has(mat)) { done.add(mat); softenPetal(mat); for (const t of [mat.map, mat.normalMap]) if (t) t.anisotropy = 4; }
+      if (!done.has(mat)) { done.add(mat); softenPetal(mat); for (const t of [mat.map, mat.normalMap]) if (t) t.anisotropy = 8; }
       const im = new T.InstancedMesh(m.geometry, mat, MAX_STEMS); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.count = 0;
       im.setColorAt(0, new T.Color(1, 1, 1)); this.turn.add(im);
       const stem = m.name.startsWith("stem_");
@@ -121,7 +121,8 @@ export class Stage {
   // ---- what the page can change
   select(id: LabelId | null) { this.selected = id; this.wake(); }
   setText(t: string) { this.card.text(t); this.wake(); }
-  setColors(ribbon: string, vase: string) { this.ribbonAim.set(ribbon); this.vaseAim.set(vase); this.wake(); }
+  setColors(ribbon: string, vase: string) { const c = this.ribbonAim.set(ribbon); c.setRGB(Math.min(1, c.r * 1.7), Math.min(1, c.g * 1.5), Math.min(1, c.b * 1.5)); // silk returns less light than a flat swatch
+    this.vaseAim.set(vase); this.wake(); }
   setStems(list: Stem[]) {
     for (const l of this.live) l.on = list.some((s) => s.id === l.id);
     for (const s of list) if (!this.live.some((l) => l.id === s.id)) this.live.push({ ...s, k: 0, on: true, story: -1 });
@@ -200,7 +201,7 @@ export class Stage {
     const ground = Math.max(1 - smooth(u * 1.6), ramp(p, 0.7, 0.78)); this.floor.material.opacity = (vi > 0 ? 0.13 : 0.07) * ground; this.floor.visible = ground > 0;
     this.blob.visible = ground > 0; (this.blob.material as T.MeshBasicMaterial).opacity = 0.62 * ground; this.blob.position.set(0.12, FLOOR + 0.004, -0.02); this.blob.scale.set(vi > 0 ? 2.5 : 1.5, vi > 0 ? 1.9 : 1.1, 1);
   }
-  private ribbonNow = new T.Color("#c9511a");
+  private ribbonNow = new T.Color("#d2571d");
   private push(x: { m: T.InstancedMesh; base: T.Matrix4 } | undefined, m: T.Matrix4, c: T.Color) { if (!x) return; R.multiplyMatrices(m, x.base); x.m.setMatrixAt(x.m.count, R); x.m.setColorAt(x.m.count, c); x.m.count++; }
 
   /** Interpolates framing between the page slots, so layout is decided in CSS alone. */
